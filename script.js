@@ -1,10 +1,10 @@
 
 // محصولات: g = 'w' زنانه، 'm' مردانه
 const P=[
-{shape:'aviator',color:'#1b1b1d',g:'',price:'',code:''},
-{shape:'round',color:'#1b1b1d',g:'',price:'',code:''},
-{shape:'aviator',color:'#b59552',g:'',price:'',code:''},
-{shape:'round',color:'#b59552',g:'',price:'',code:''}];
+{shape:'aviator',color:'#1b1b1d',g:'',price:'',code:'',desc:'',out:false,tag:'جدید'},
+{shape:'round',color:'#1b1b1d',g:'',price:'',code:'',desc:'',out:false,tag:''},
+{shape:'aviator',color:'#b59552',g:'',price:'',code:'',desc:'',out:false,tag:''},
+{shape:'round',color:'#b59552',g:'',price:'',code:'',desc:'',out:false,tag:''}];
 const T={
 fa:{newT:'محصولات جدید',b1:'طراحی‌شده برای هر لحظه',slogan:'دنیا را با استایل ببین',sub:'عینک آفتابی برای هر روز شما',shop:'مشاهده محصولات',f1:'واردات مستقیم',f2:'فروش عمده',f3:'ارسال سراسری',name:'عینک شهابی',cartT:'سبد خرید',cartEmpty:'سبد خرید خالی است.',del:'حذف',cat:'دسته‌بندی',all:'همه',w:'زنانه',m:'مردانه',empty:'هنوز محصولی در این دسته ثبت نشده.',close:'بستن',call:'تماس با ما',about:'درباره ما',aboutText:'وارد کننده مستقیم از چین، فروش به صورت عمده و ارسال به سراسر کشور.',theme:'تغییر حالت روشن / تاریک',lang:'English',drag:'برای دیدن از هر طرف، عینک را با انگشت بچرخانید.',add:'افزودن به سبد خرید',order:'این کد را به شماره زیر ارسال کنید، همراه رنگ مورد نظر و عکس خود عینک.',item:'عینک آفتابی مدل',price:'قیمت',soon:'به‌زودی اعلام می‌شود',code:'کد محصول'},
 en:{newT:'New arrivals',b1:'Designed for every moment',slogan:'See the world in style',sub:'Sunglasses for your every day',shop:'Shop now',f1:'Direct import',f2:'Wholesale',f3:'Nationwide shipping',name:'Shahabi Eyewear',cartT:'Cart',cartEmpty:'Your cart is empty.',del:'Remove',cat:'Categories',all:'All',w:'Women',m:'Men',empty:'No products in this category yet.',close:'Close',call:'Contact us',about:'About us',aboutText:'Direct importer from China. Wholesale sales and shipping across the country.',theme:'Light / dark mode',lang:'فارسی',drag:'Drag the glasses to view them from any side.',add:'Add to cart',order:'Send this code to the number below, with your preferred color and a photo of the glasses.',item:'Sunglasses model',price:'Price',soon:'coming soon',code:'Product code'}};
@@ -47,7 +47,7 @@ $('stage').onpointerdown=e=>{last=[e.clientX,e.clientY];$('stage').setPointerCap
 $('stage').onpointermove=e=>{if(!last||!r)return;ry+=(e.clientX-last[0])*.01;rx+=(e.clientY-last[1])*.008;last=[e.clientX,e.clientY];draw()};
 $('stage').onpointerup=$('stage').onpointercancel=()=>last=null;
 const pname=i=>T[lang].item+' '+(i+1);
-function info(){const p=P[cur];$('pname').textContent=pname(cur);$('price').textContent=T[lang].price+': '+(p.price||T[lang].soon)}
+function info(){const p=P[cur];$('pname').textContent=pname(cur);$('price').textContent=T[lang].price+': '+money(p.price)}
 function show(){
   const t=T[lang];root.lang=lang;root.dir=lang==='fa'?'rtl':'ltr';
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);
@@ -59,8 +59,10 @@ function show(){
     if(favOnly&&!favs.includes(i))return;
     if(!norm(pname(i)+' '+p.code+' '+p.price).includes(norm($('q').value)))return;
     const b=document.createElement('button'),im=document.createElement('img'),s=document.createElement('div');
-    b.className='p';im.src=thumbs[i]||'';im.alt='';s.style.whiteSpace='pre-line';s.textContent=pname(i)+'\n'+T[lang].price+': '+(p.price||T[lang].soon);b.append(im,s);
-    b.onclick=()=>{cur=i;setQty(1);info();syncFav();$('prod').showModal();if(r){rx=.15;ry=-.5;model(p);size($('stage').clientWidth,260);draw()}};
+    b.className='p';im.src=thumbs[i]||fallback(p);im.alt='';s.style.whiteSpace='pre-line';s.textContent=pname(i)+'\n'+T[lang].price+': '+money(p.price);b.append(im,s);
+    const tg=p.out?'ناموجود':p.tag;
+    if(tg){const l=document.createElement('span');l.className='tag'+(p.out?' off':'');l.textContent=tg;b.appendChild(l)}
+    b.onclick=()=>{cur=i;setQty(1);info();syncFav();$('share').textContent='↗ اشتراک‌گذاری محصول';$('add').disabled=!!p.out;$('add').textContent=p.out?'ناموجود':T[lang].add;$('pdesc').textContent=p.desc||'توضیحات این مدل به‌زودی اضافه می‌شود.';$('terms').textContent=SHOP.terms||'شرایط ارسال، تعویض و مرجوعی به‌زودی اعلام می‌شود.';$('prod').showModal();$('prod').scrollTop=0;if(r){rx=.15;ry=-.5;model(p);size($('stage').clientWidth,260);draw()}else $('stage').innerHTML='<img alt="" style="width:100%;height:100%" src="'+fallback(p)+'">';};
     $('grid').appendChild(b);
   });
   $('empty').hidden=!!$('grid').children.length;
@@ -71,17 +73,47 @@ $('catBtn').onclick=()=>{const c=$('cats');c.hidden=!c.hidden;$('catBtn').setAtt
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>$(b.dataset.open).showModal());
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let cart=[];
-try{const s=JSON.parse(localStorage.getItem('cart'));if(Array.isArray(s))cart=s.filter(i=>P[i])}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('cart'));if(Array.isArray(s))cart=s.filter(i=>P[i]&&!P[i].out)}catch(e){}
+// مالیات به درصد و هزینه‌ی ارسال به تومان؛ تا وقتی خالی باشند «اعلام می‌شود» نشان داده می‌شود
+const SHOP={tax:null,shipping:null,terms:''};
+function money(n){return n===''||n===null?'اعلام می‌شود':Number(n).toLocaleString('fa-IR')+' تومان'}
 function drawCart(){
   const u=$('cart');u.textContent=cart.length?'':T[lang].cartEmpty;
+  let total=0,known=true;
   [...new Set(cart)].forEach(i=>{
-    const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
-    s.textContent=pname(i)+(P[i].code?' ('+P[i].code+')':'')+' × '+cart.filter(x=>x===i).length;b.textContent=T[lang].del;
+    const n=cart.filter(x=>x===i).length,pr=P[i].price,line=pr===''?'':pr*n;
+    if(line==='')known=false;else total+=line;
+    const li=document.createElement('li'),d=document.createElement('span'),b=document.createElement('button');
+    d.style.whiteSpace='pre-line';
+    d.textContent=pname(i)+(P[i].code?' ('+P[i].code+')':'')+' × '+n+'\n'+money(line);b.textContent=T[lang].del;
     b.onclick=()=>{cart=cart.filter(x=>x!==i);save('cart',JSON.stringify(cart));drawCart()};
-    li.append(s,b);u.appendChild(li);
+    li.append(d,b);u.appendChild(li);
+  });
+  const box=$('sum');box.textContent='';
+  $('oform').hidden=!cart.length;
+  if(!cart.length)return;
+  const sub=known?total:'',tax=known&&SHOP.tax!==null?Math.round(total*SHOP.tax/100):'',ship=SHOP.shipping===null?'':SHOP.shipping;
+  const withTax=tax===''?'':sub+tax,all=withTax===''||ship===''?'':withTax+ship;
+  [['قیمت کالاها',sub],['مالیات',tax],['قیمت با مالیات',withTax],['هزینه‌ی ارسال',ship],['مبلغ نهایی با ارسال',all]].forEach(([k,v])=>{
+    const r=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');
+    x.textContent=k;y.textContent=money(v);r.append(x,y);box.appendChild(r);
   });
 }
+function orderText(){
+  const [name,city,addr,color]=['fn','fc','fa','fr'].map(k=>$(k).value.trim());
+  if(!name||!addr){$('omsg').textContent='لطفاً نام و آدرس را بنویسید.';return ''}
+  const items=[...new Set(cart)].map(i=>pname(i)+(P[i].code?' ('+P[i].code+')':'')+' × '+cart.filter(x=>x===i).length);
+  return ['سفارش از عینک شهابی',...items,'نام: '+name,'شهر: '+city,'آدرس: '+addr,'رنگ: '+color].join('\n');
+}
+$('send').onclick=()=>{const t=orderText();if(!t)return;$('omsg').textContent='برنامه‌ی پیامک باز می‌شود؛ دکمه‌ی ارسال را بزنید. اگر باز نشد، متن را کپی و به 09054840690 بفرستید.';location.href='sms:09054840690?body='+encodeURIComponent(t)};
+$('ocopy').onclick=()=>{const t=orderText();if(t)navigator.clipboard.writeText(t).then(()=>$('omsg').textContent='کپی شد. برای 09054840690 بفرستید.').catch(()=>$('omsg').textContent=t)};
+$('openCart').onclick=()=>{$('menu').close();drawCart();$('cartPage').showModal()};
 let qty=1;
+// تصویر جایگزین وقتی کتابخانه‌ی سه‌بعدی بارگذاری نشود
+function fallback(p){
+  const lens=x=>p.shape==='round'?'<circle cx="'+x+'" cy="60" r="34"/>':'<path d="M'+(x-36)+' 38q36-12 72 0q2 50-36 56q-38-6-36-56Z"/>';
+  return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120"><g fill="#15191c" stroke="'+p.color+'" stroke-width="5">'+lens(65)+lens(155)+'</g><path d="M97 48q13-12 26 0M29 46L8 38M191 46l21-8" fill="none" stroke="'+p.color+'" stroke-width="5"/></svg>');
+}
 function setQty(n){qty=Math.max(1,Math.min(99,n));$('num').textContent=qty}
 $('minus').onclick=()=>setQty(qty-1);$('plus').onclick=()=>setQty(qty+1);
 $('add').onclick=()=>{cart.push(...Array(qty).fill(cur));save('cart',JSON.stringify(cart));drawCart();$('code').textContent=T[lang].code+': '+(P[cur].code||T[lang].soon)+' × '+qty;$('prod').close();$('order').showModal()};
@@ -157,4 +189,29 @@ function syncFav(){const on=favs.includes(cur);$('fav').textContent=on?'♥ در
 $('fav').onclick=()=>{favs=favs.includes(cur)?favs.filter(x=>x!==cur):[...favs,cur];save('favs',JSON.stringify(favs));syncFav();show()};
 $('q').oninput=show;
 $('favBtn').onclick=()=>{favOnly=!favOnly;$('favBtn').setAttribute('aria-pressed',favOnly);show()};
+// آدرس صفحه‌ها را اینجا بین دو کوتیشن بگذارید
+// ایمیل را به این شکل بگذارید: mailto:name@example.com
+const LINKS={email:'mailto:shahabiastara@gmail.com',bale:'https://ble.ir/astarashahabi',insta:'https://www.instagram.com/shahabiastara20',telegram:'https://t.me/shahabiastara'};
+document.querySelectorAll('[data-s]').forEach(a=>{
+  const u=LINKS[a.dataset.s];
+  if(u){a.href=u;a.target='_blank';a.rel='noopener'}else a.onclick=()=>alert('این صفحه به‌زودی اضافه می‌شود.');
+});
+const CONTACT={
+  email:['shahabiastara@gmail.com','باز کردن برنامه‌ی ایمیل','mailto:shahabiastara@gmail.com','نوشتن با Gmail','https://mail.google.com/mail/?view=cm&fs=1&to=shahabiastara@gmail.com'],
+  telegram:['@shahabiastara','باز کردن برنامه‌ی تلگرام','tg://resolve?domain=shahabiastara','باز کردن در مرورگر','https://t.me/shahabiastara']};
+Object.keys(CONTACT).forEach(k=>document.querySelector('[data-s="'+k+'"]').onclick=e=>{
+  e.preventDefault();const [addr,t1,u1,t2,u2]=CONTACT[k];
+  $('caddr').textContent=addr;$('c1').textContent=t1;$('c1').href=u1;$('c2').textContent=t2;$('c2').href=u2;
+  $('ccopy').textContent='کپی آدرس';
+  $('ccopy').onclick=()=>navigator.clipboard.writeText(addr).then(()=>$('ccopy').textContent='کپی شد').catch(()=>$('ccopy').textContent='آدرس بالا را نگه دارید و کپی کنید');
+  $('contact').showModal();
+});
+$('share').onclick=async()=>{
+  const url=location.href.split('#')[0]+'#p'+(cur+1);
+  try{if(navigator.share)await navigator.share({title:pname(cur),text:'این عینک رو ببین',url});else{await navigator.clipboard.writeText(url);$('share').textContent='لینک کپی شد'}}
+  catch(e){if(e.name!=='AbortError')$('share').textContent=url}
+};
 show();
+// لینک اشتراک‌گذاشته‌شده همان محصول را باز می‌کند
+const shared=/^#p(\d+)$/.exec(location.hash);
+if(shared){const card=document.querySelectorAll('.p')[shared[1]-1];if(card)card.click()}
